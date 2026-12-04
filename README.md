@@ -156,7 +156,7 @@ Switch the whole integration off with `enableRpgStatsIntegration`. The client he
 
 ## Known limitations
 
-* **Not compiled or played yet.** The workspace this was written in could not download Forge or Minecraft, so `./gradlew build` was not run there. Every source file passes a Java syntax check, and every JSON file is valid. Every Forge and Minecraft method the mod calls was checked against the Forge 1.20.1 source and Mojang-mapped 1.20.1 code. Any error the first build reports should be small. The included GitHub Actions workflow (`.github/workflows/build.yml`) builds the jar on every push.
+* **Testing.** CI (`.github/workflows/build.yml`) builds the jar on every push and runs 12 GameTests on a real server world: forms, death cycle, dimension change, NBT save, apple, recipe, possession, phasing, sun and RPGStats-style modifiers. It also boots a real Forge 1.20.1 server with the jar, alone and with Ice and Fire and Citadel. Client visuals (models, ghost sight) are not tested automatically.
 * KP, level progression and stat allocation suspension need the hook described in `docs/RPGSTATS_INTEGRATION.md`.
 * Phasing works only while flying. Walking without flying would make you sink through the floor.
 * The ghost's shadow on the ground is still drawn by vanilla's shadow pass.

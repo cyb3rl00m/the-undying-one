@@ -116,10 +116,6 @@ public final class UndyingData {
             return CAP.orEmpty(cap, optional);
         }
 
-        public void invalidate() {
-            optional.invalidate();
-        }
-
         @Override
         public CompoundTag serializeNBT() {
             return data.save();

@@ -28,9 +28,9 @@ public final class DataEvents {
         @SubscribeEvent
         public static void attach(AttachCapabilitiesEvent<Entity> event) {
             if (event.getObject() instanceof Player) {
-                UndyingData.Provider provider = new UndyingData.Provider();
-                event.addCapability(UndyingData.ID, provider);
-                event.addListener(provider::invalidate);
+                // No invalidate listener: Forge removes and revives players on death and dimension change,
+                // and an invalidated LazyOptional can never be revived, which would wipe the curse.
+                event.addCapability(UndyingData.ID, new UndyingData.Provider());
             }
         }
 

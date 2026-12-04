@@ -117,7 +117,7 @@ public final class UndyingGameTests {
         done(helper, p);
     }
 
-    @GameTest(template = EMPTY)
+    @GameTest(template = EMPTY, timeoutTicks = 200)
     public static void zombieFormStatsAndUndeadRules(GameTestHelper helper) {
         ServerPlayer p = player(helper);
         FormManager.setForm(p, Form.GHOST, null);
@@ -130,13 +130,16 @@ public final class UndyingGameTests {
         helper.assertFalse(p.canBeAffected(new MobEffectInstance(MobEffects.POISON, 100)), "immune to poison");
         helper.assertFalse(p.canBeAffected(new MobEffectInstance(MobEffects.REGENERATION, 100)), "immune to regeneration");
 
-        p.setHealth(20.0F);
-        MobEffects.HEAL.applyInstantenousEffect(null, null, p, 0, 1.0);
-        helper.assertTrue(p.getHealth() < 20.0F, "Instant Health must harm a zombie, health " + p.getHealth());
-        p.setHealth(10.0F);
-        MobEffects.HARM.applyInstantenousEffect(null, null, p, 0, 1.0);
-        helper.assertTrue(p.getHealth() > 10.0F, "Instant Damage must heal a zombie, health " + p.getHealth());
-        done(helper, p);
+        // Wait out the 3 s spawn invulnerability every freshly joined player has.
+        helper.runAfterDelay(70, () -> {
+            p.setHealth(20.0F);
+            MobEffects.HEAL.applyInstantenousEffect(null, null, p, 0, 1.0);
+            helper.assertTrue(p.getHealth() < 20.0F, "Instant Health must harm a zombie, health " + p.getHealth());
+            p.setHealth(10.0F);
+            MobEffects.HARM.applyInstantenousEffect(null, null, p, 0, 1.0);
+            helper.assertTrue(p.getHealth() > 10.0F, "Instant Damage must heal a zombie, health " + p.getHealth());
+            done(helper, p);
+        });
     }
 
     @GameTest(template = EMPTY)
@@ -332,6 +335,11 @@ public final class UndyingGameTests {
         helper.getLevel().setDayTime(6000L);
         // Give the level a few ticks to update its sky darkness for the new time.
         helper.runAfterDelay(10, () -> {
+            BlockPos eyes = BlockPos.containing(p.getX(), p.getEyeY(), p.getZ());
+            String where = "day=" + helper.getLevel().isDay() + " light=" + p.getLightLevelDependentMagicValue()
+                    + " sky=" + helper.getLevel().canSeeSky(eyes) + " at " + eyes;
+            helper.assertTrue(helper.getLevel().isDay() && helper.getLevel().canSeeSky(eyes)
+                    && p.getLightLevelDependentMagicValue() > 0.5F, "test needs open daylight: " + where);
             FormManager.setForm(p, Form.ZOMBIE, null);
             p.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));
             for (int i = 0; i < 600; i++) {

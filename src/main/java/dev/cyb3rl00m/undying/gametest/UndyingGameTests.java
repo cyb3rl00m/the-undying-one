@@ -335,6 +335,8 @@ public final class UndyingGameTests {
         helper.getLevel().setDayTime(6000L);
         // Give the level a few ticks to update its sky darkness for the new time.
         helper.runAfterDelay(10, () -> {
+            // Game test areas are roofed; stand in open sky above the world instead.
+            p.teleportTo(p.getX(), helper.getLevel().getMaxBuildHeight() - 10, p.getZ());
             BlockPos eyes = BlockPos.containing(p.getX(), p.getEyeY(), p.getZ());
             String where = "day=" + helper.getLevel().isDay() + " light=" + p.getLightLevelDependentMagicValue()
                     + " sky=" + helper.getLevel().canSeeSky(eyes) + " at " + eyes;

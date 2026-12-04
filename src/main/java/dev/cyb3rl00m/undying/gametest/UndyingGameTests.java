@@ -5,6 +5,8 @@ import io.netty.channel.embedded.EmbeddedChannel;
 import dev.cyb3rl00m.undying.UndyingOne;
 import dev.cyb3rl00m.undying.api.Form;
 import dev.cyb3rl00m.undying.api.UndyingApi;
+import dev.cyb3rl00m.undying.astral.AstralProjection;
+import dev.cyb3rl00m.undying.astral.PlayerBodyEntity;
 import dev.cyb3rl00m.undying.data.UndyingData;
 import dev.cyb3rl00m.undying.form.FormManager;
 import dev.cyb3rl00m.undying.ghost.GhostAbilities;
@@ -29,7 +31,8 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.MobType;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.monster.Skeleton;
+import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.entity.monster.Stray;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.ItemStack;
@@ -38,8 +41,10 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import top.theillusivec4.curios.api.CuriosApi;
 
 import java.util.UUID;
 
@@ -165,29 +170,105 @@ public final class UndyingGameTests {
     }
 
     @GameTest(template = EMPTY)
-    public static void possessionByRightClick(GameTestHelper helper) {
+    public static void possessionTakesOverTheCreature(GameTestHelper helper) {
         ServerPlayer p = player(helper);
-        Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
-        Skeleton skeleton = helper.spawn(EntityType.SKELETON, new BlockPos(3, 1, 3));
+        Husk husk = helper.spawn(EntityType.HUSK, new BlockPos(1, 1, 1));
+        husk.setHealth(12.0F);
 
-        p.interactOn(zombie, InteractionHand.MAIN_HAND);
-        helper.assertTrue(UndyingApi.getForm(p) == Form.NORMAL, "the living cannot possess");
+        p.interactOn(husk, InteractionHand.MAIN_HAND);
+        helper.assertTrue(UndyingApi.getForm(p) == Form.NORMAL && husk.isAlive(), "the living cannot possess");
 
         FormManager.setForm(p, Form.GHOST, null);
-        InteractionResult result = p.interactOn(zombie, InteractionHand.MAIN_HAND);
+        Vec3 huskSpot = husk.position();
+        InteractionResult result = p.interactOn(husk, InteractionHand.MAIN_HAND);
         helper.assertTrue(result.consumesAction(), "possession should consume the click, got " + result);
-        helper.assertTrue(UndyingApi.getForm(p) == Form.ZOMBIE, "ghost should possess the zombie");
-        helper.assertTrue(zombie.isAlive() && zombie.getHealth() == zombie.getMaxHealth(), "zombie unaffected");
+        helper.assertTrue(UndyingApi.getForm(p) == Form.ZOMBIE, "ghost should possess the husk as a zombie form");
+        helper.assertTrue(EntityType.getKey(EntityType.HUSK).equals(data(p).possessed()), "possessed type " + data(p).possessed());
+        helper.assertTrue(husk.isRemoved(), "the possessed husk is taken over, not left standing");
+        helper.assertTrue(p.position().distanceTo(huskSpot) < 0.01, "player stands where the husk stood");
+        near(helper, 12.0, p.getHealth(), "player takes over the husk's wounds");
 
-        p.interactOn(skeleton, InteractionHand.MAIN_HAND);
-        helper.assertTrue(UndyingApi.getForm(p) == Form.ZOMBIE, "only a ghost can possess");
+        Stray stray = helper.spawn(EntityType.STRAY, new BlockPos(3, 1, 3));
+        p.interactOn(stray, InteractionHand.MAIN_HAND);
+        helper.assertTrue(UndyingApi.getForm(p) == Form.ZOMBIE && stray.isAlive(), "only a ghost can possess");
 
         FormManager.setForm(p, Form.GHOST, null);
-        p.interactOn(skeleton, InteractionHand.MAIN_HAND);
-        helper.assertTrue(UndyingApi.getForm(p) == Form.SKELETON, "ghost should possess the skeleton");
-        zombie.discard();
-        skeleton.discard();
+        helper.assertTrue(data(p).possessed() == null, "a ghost has no borrowed body");
+        p.interactOn(stray, InteractionHand.MAIN_HAND);
+        helper.assertTrue(UndyingApi.getForm(p) == Form.SKELETON, "ghost should possess the stray");
+        helper.assertTrue(EntityType.getKey(EntityType.STRAY).equals(data(p).possessed()), "possessed type " + data(p).possessed());
+        helper.assertTrue(stray.isRemoved(), "the stray is taken over");
         done(helper, p);
+    }
+
+    private static void wearNecklace(ServerPlayer p) {
+        CuriosApi.getCuriosInventory(p).resolve().orElseThrow()
+                .getStacksHandler("necklace").orElseThrow(() -> new IllegalStateException("no Curios necklace slot on players"))
+                .getStacks().setStackInSlot(0, new ItemStack(ModItems.NECKLACE_OF_UNDYING.get()));
+    }
+
+    private static PlayerBodyEntity bodyNear(GameTestHelper helper, Vec3 at) {
+        var bodies = helper.getLevel().getEntitiesOfClass(PlayerBodyEntity.class, new AABB(at, at).inflate(2.0));
+        helper.assertTrue(bodies.size() == 1, "expected one body, found " + bodies.size());
+        return bodies.get(0);
+    }
+
+    @GameTest(template = EMPTY, batch = "astral")
+    public static void necklaceAstralProjection(GameTestHelper helper) {
+        ServerPlayer p = player(helper);
+        ServerLevel level = helper.getLevel();
+
+        AstralProjection.tryProject(p);
+        helper.assertTrue(UndyingApi.getForm(p) == Form.NORMAL, "no necklace worn: nothing happens");
+
+        wearNecklace(p);
+        Vec3 home = p.position();
+        AstralProjection.tryProject(p);
+        helper.assertTrue(UndyingApi.getForm(p) == Form.GHOST && AstralProjection.isProjecting(p), "spirit leaves the body");
+        helper.assertFalse(UndyingApi.isCursed(p), "projection is not the curse");
+        helper.assertTrue(p.getAbilities().mayfly && UndyingApi.isRpgSuspended(p), "ghost abilities, RPGStats suspended");
+        PlayerBodyEntity body = bodyNear(helper, home);
+        helper.assertTrue(body.isOwnedBy(p), "the body belongs to the player");
+
+        Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
+        p.interactOn(zombie, InteractionHand.MAIN_HAND);
+        helper.assertTrue(UndyingApi.getForm(p) == Form.GHOST && zombie.isAlive(), "no possession while the body waits");
+        zombie.discard();
+
+        p.teleportTo(home.x + 4, home.y + 2, home.z);
+        p.interactOn(body, InteractionHand.MAIN_HAND);
+        helper.assertTrue(UndyingApi.getForm(p) == Form.NORMAL && !AstralProjection.isProjecting(p), "back in the body");
+        helper.assertTrue(body.isRemoved(), "the empty body is gone");
+        helper.assertTrue(p.position().distanceTo(home) < 0.01, "player stands where the body was");
+        helper.assertFalse(UndyingApi.isCursed(p) || UndyingApi.isRpgSuspended(p), "fully alive again");
+
+        AstralProjection.tryProject(p);
+        helper.assertTrue(UndyingApi.getForm(p) == Form.NORMAL, "only once per day");
+
+        level.setDayTime(level.getDayTime() + 24000L);
+        AstralProjection.tryProject(p);
+        helper.assertTrue(AstralProjection.isProjecting(p), "the necklace works again the next day");
+
+        p.kill();
+        helper.assertTrue(p.isAlive() && UndyingApi.getForm(p) == Form.NORMAL, "a slain projection is flung back into its body");
+        helper.assertTrue(p.position().distanceTo(home) < 0.01, "flung back to the body");
+        helper.assertFalse(UndyingApi.isCursed(p), "no curse from a projection death");
+        done(helper, p);
+    }
+
+    @GameTest(template = EMPTY, batch = "astral")
+    public static void destroyedBodyKillsTheOwner(GameTestHelper helper) {
+        ServerPlayer p = player(helper);
+        wearNecklace(p);
+        Vec3 home = p.position();
+        AstralProjection.tryProject(p);
+        PlayerBodyEntity body = bodyNear(helper, home);
+        body.hurt(helper.getLevel().damageSources().genericKill(), Float.MAX_VALUE);
+        helper.assertTrue(p.isDeadOrDying(), "without a body the spirit dies");
+        ServerPlayer respawned = helper.getLevel().getServer().getPlayerList().respawn(p, false);
+        helper.assertTrue(UndyingApi.getForm(respawned) == Form.GHOST && UndyingApi.isCursed(respawned), "the curse takes over");
+        helper.assertFalse(AstralProjection.isProjecting(respawned), "projection is over");
+        done(helper, respawned);
     }
 
     @GameTest(template = EMPTY)
@@ -232,6 +313,8 @@ public final class UndyingGameTests {
         helper.assertTrue(recipe.isPresent(), "Refleshing Apple recipe missing");
         ItemStack result = recipe.get().getResultItem(helper.getLevel().registryAccess());
         helper.assertTrue(result.is(ModItems.REFLESHING_APPLE.get()), "recipe result is " + result);
+        var necklace = helper.getLevel().getRecipeManager().byKey(new ResourceLocation(UndyingOne.MODID, "necklace_of_undying"));
+        helper.assertTrue(necklace.isPresent(), "Necklace of Undying recipe missing");
         helper.succeed();
     }
 
@@ -345,14 +428,14 @@ public final class UndyingGameTests {
             FormManager.setForm(p, Form.ZOMBIE, null);
             p.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));
             for (int i = 0; i < 600; i++) {
-                UndeadAbilities.tick(p, Form.ZOMBIE);
+                UndeadAbilities.tick(p, Form.ZOMBIE, null);
             }
             helper.assertFalse(p.isOnFire(), "helmet protects from the sun");
             helper.assertTrue(p.getItemBySlot(EquipmentSlot.HEAD).getDamageValue() > 0, "helmet wears out instead");
 
             p.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
             for (int i = 0; i < 600 && !p.isOnFire(); i++) {
-                UndeadAbilities.tick(p, Form.SKELETON);
+                UndeadAbilities.tick(p, Form.SKELETON, null);
             }
             helper.assertTrue(p.isOnFire(), "bare-headed undead burn in daylight (light "
                     + p.getLightLevelDependentMagicValue() + ", day " + helper.getLevel().isDay() + ")");

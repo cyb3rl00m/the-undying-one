@@ -9,7 +9,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class UndyingNetwork {
-    private static final String VERSION = "1";
+    private static final String VERSION = "2";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(UndyingOne.MODID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -27,6 +27,11 @@ public final class UndyingNetwork {
                 .encoder(SkeletonShootPacket::encode)
                 .decoder(SkeletonShootPacket::decode)
                 .consumerMainThread(SkeletonShootPacket::handle)
+                .add();
+        CHANNEL.messageBuilder(AstralProjectPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(AstralProjectPacket::encode)
+                .decoder(AstralProjectPacket::decode)
+                .consumerMainThread(AstralProjectPacket::handle)
                 .add();
     }
 

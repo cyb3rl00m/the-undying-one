@@ -7,5 +7,21 @@
   "message.the_undying_one.form.normal": "Your flesh has been restored.",
   "message.the_undying_one.apple_ghost": "A Ghost has no flesh to restore. Possess a body first.",
   "message.the_undying_one.dawn": "Dawn is breaking. Leave the stone! (%s)",
-  "message.the_undying_one.dawn_rescued": "The daylight casts you out of the stone."
+  "message.the_undying_one.dawn_rescued": "The daylight casts you out of the stone.",
+  "item.the_undying_one.necklace_of_undying": "Necklace of Undying",
+  "item.the_undying_one.necklace_of_undying.desc": "Worn around the neck: press %s to leave your body.",
+  "item.the_undying_one.necklace_of_undying.desc2": "Right-click your body to return. Once per day.",
+  "entity.the_undying_one.player_body": "Body",
+  "entity.the_undying_one.player_body.named": "%s's body",
+  "key.the_undying_one.astral_projection": "Astral Projection (Necklace of Undying)",
+  "key.categories.the_undying_one": "The Undying One",
+  "message.the_undying_one.astral.leave": "Your spirit slips out of your body...",
+  "message.the_undying_one.astral.return": "You return to your body.",
+  "message.the_undying_one.astral.flung": "Your spirit was torn apart and flung back into your body!",
+  "message.the_undying_one.astral.body_hurt": "Your body is under attack!",
+  "message.the_undying_one.astral.no_necklace": "You must wear the Necklace of Undying.",
+  "message.the_undying_one.astral.not_living": "Only the living can leave their body.",
+  "message.the_undying_one.astral.not_now": "You cannot leave your body right now.",
+  "message.the_undying_one.astral.used": "The necklace is cold. It will wake again tomorrow.",
+  "message.the_undying_one.astral.possess_blocked": "Your body is waiting for you. Return to it first."
 }

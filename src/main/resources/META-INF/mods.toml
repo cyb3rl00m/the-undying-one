@@ -43,3 +43,11 @@ Eat a Refleshing Apple to wear your living body again - until the next death.
     versionRange="*"
     ordering="NONE"
     side="BOTH"
+
+# Optional: the Necklace of Undying is worn in the Curios "necklace" slot (falls back to the off hand without Curios).
+[[dependencies.${mod_id}]]
+    modId="curios"
+    mandatory=false
+    versionRange="*"
+    ordering="NONE"
+    side="BOTH"

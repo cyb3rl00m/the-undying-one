@@ -4,13 +4,16 @@ import dev.cyb3rl00m.undying.UndyingConfig;
 import dev.cyb3rl00m.undying.UndyingOne;
 import dev.cyb3rl00m.undying.api.Form;
 import dev.cyb3rl00m.undying.api.UndyingApi;
+import dev.cyb3rl00m.undying.astral.AstralProjection;
 import dev.cyb3rl00m.undying.data.UndyingData;
 import dev.cyb3rl00m.undying.network.UndyingNetwork;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.AbstractSkeleton;
 import net.minecraft.world.entity.monster.WitherSkeleton;
 import net.minecraft.world.entity.monster.Zombie;
@@ -105,13 +108,18 @@ public final class FormEvents {
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.SUCCESS);
         if (player instanceof ServerPlayer serverPlayer) {
-            FormManager.setForm(serverPlayer, target, event.getTarget());
+            if (AstralProjection.isProjecting(serverPlayer)) {
+                serverPlayer.displayClientMessage(Component.translatable("message.the_undying_one.astral.possess_blocked")
+                        .withStyle(ChatFormatting.DARK_AQUA), true);
+                return;
+            }
+            FormManager.possess(serverPlayer, (Mob) event.getTarget(), target);
         }
     }
 
     @Nullable
     private static Form possessable(Entity entity) {
-        if (!(entity instanceof LivingEntity living) || !living.isAlive()) {
+        if (!(entity instanceof Mob mob) || !mob.isAlive()) {
             return null;
         }
         if (entity instanceof Zombie && !(entity instanceof ZombifiedPiglin)) {

@@ -4,6 +4,9 @@ import dev.cyb3rl00m.undying.UndyingConfig;
 import dev.cyb3rl00m.undying.UndyingOne;
 import dev.cyb3rl00m.undying.api.Form;
 import dev.cyb3rl00m.undying.api.UndyingApi;
+import com.mojang.blaze3d.platform.InputConstants;
+import dev.cyb3rl00m.undying.astral.ModEntities;
+import dev.cyb3rl00m.undying.network.AstralProjectPacket;
 import dev.cyb3rl00m.undying.network.SkeletonShootPacket;
 import dev.cyb3rl00m.undying.network.UndyingNetwork;
 import net.minecraft.client.KeyMapping;
@@ -15,21 +18,29 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
+import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.client.event.RenderArmEvent;
 import net.minecraftforge.client.event.RenderGuiOverlayEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.client.event.RenderPlayerEvent;
 import net.minecraftforge.client.event.ScreenEvent;
+import net.minecraftforge.client.settings.KeyConflictContext;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
+import org.lwjgl.glfw.GLFW;
+
 import java.util.List;
 import java.util.Locale;
 
 public final class ClientEvents {
+    /** Necklace of Undying: leave the body. Default G, rebindable under Controls. */
+    public static final KeyMapping ASTRAL_PROJECTION = new KeyMapping("key.the_undying_one.astral_projection",
+            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, "key.categories.the_undying_one");
+
     private ClientEvents() {
     }
 
@@ -43,6 +54,16 @@ public final class ClientEvents {
         @SubscribeEvent
         public static void renderers(EntityRenderersEvent.AddLayers event) {
             FormRenderers.build(event.getContext());
+        }
+
+        @SubscribeEvent
+        public static void entityRenderers(EntityRenderersEvent.RegisterRenderers event) {
+            event.registerEntityRenderer(ModEntities.PLAYER_BODY.get(), PlayerBodyRenderer::new);
+        }
+
+        @SubscribeEvent
+        public static void keys(RegisterKeyMappingsEvent event) {
+            event.register(ASTRAL_PROJECTION);
         }
 
         @SubscribeEvent
@@ -106,6 +127,9 @@ public final class ClientEvents {
                 }
             } else {
                 GhostVision.tick(mc);
+                while (ASTRAL_PROJECTION.consumeClick()) {
+                    UndyingNetwork.CHANNEL.sendToServer(new AstralProjectPacket());
+                }
             }
         }
 

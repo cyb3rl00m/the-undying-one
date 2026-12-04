@@ -18,22 +18,69 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.common.MinecraftForge;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.Locale;
 
 /** The only place that changes a player's form. Server side only. */
 public final class FormManager {
     private FormManager() {
     }
 
+    /** Command / apple / generic change. Never part of an astral projection. */
     public static void setForm(ServerPlayer player, Form next, @Nullable Entity host) {
         UndyingData data = UndyingData.get(player).orElse(null);
         if (data == null) {
             return;
         }
+        data.endProjection();
+        if (!next.hasUndeadBody()) {
+            data.setPossessed(null);
+        }
+        change(player, data, next, host, true, null, "form." + next.name().toLowerCase(Locale.ROOT));
+    }
+
+    /**
+     * The ghost enters the creature: the mob is consumed, the player takes its exact place, facing,
+     * current health and look (husk, drowned, stray...).
+     */
+    public static void possess(ServerPlayer player, Mob mob, Form form) {
+        UndyingData data = UndyingData.get(player).orElse(null);
+        if (data == null) {
+            return;
+        }
+        data.setPossessed(ForgeRegistries.ENTITY_TYPES.getKey(mob.getType()));
+        float health = mob.getHealth();
+        float yaw = mob.getYHeadRot();
+        float pitch = mob.getXRot();
+        Vec3 target = mob.position();
+
+        ServerLevel level = player.serverLevel();
+        Vec3 from = player.position().add(0.0, 1.0, 0.0);
+        Vec3 to = target.add(0.0, mob.getBbHeight() * 0.6, 0.0);
+        for (int i = 0; i <= 12; i++) {
+            Vec3 at = from.lerp(to, i / 12.0);
+            level.sendParticles(ParticleTypes.SOUL, at.x, at.y, at.z, 2, 0.05, 0.05, 0.05, 0.0);
+        }
+        mob.discard();
+        player.connection.teleport(target.x, target.y, target.z, yaw, pitch);
+        change(player, data, form, null, true, health, "form." + form.name().toLowerCase(Locale.ROOT));
+    }
+
+    /** Astral projection: the curse is not touched, health is set explicitly (null = full). */
+    public static void changeForProjection(ServerPlayer player, Form next, @Nullable Float health, String messageKey) {
+        UndyingData.get(player).ifPresent(data -> change(player, data, next, null, false, health, messageKey));
+    }
+
+    private static void change(ServerPlayer player, UndyingData data, Form next, @Nullable Entity host, boolean curse,
+                               @Nullable Float health, String messageKey) {
         Form previous = data.form();
         data.setForm(next);
-        if (next.isUndead()) {
+        if (curse && next.isUndead()) {
             data.setCursed(true);
         }
         if (next != Form.GHOST) {
@@ -45,11 +92,10 @@ public final class FormManager {
             }
         }
         apply(player, data);
-        // A freshly possessed body, or restored flesh, starts at full health.
-        player.setHealth(player.getMaxHealth());
+        player.setHealth(health == null ? player.getMaxHealth() : Math.min(health, player.getMaxHealth()));
         UndyingNetwork.syncToAll(player);
         MinecraftForge.EVENT_BUS.post(new FormChangedEvent(player, previous, next));
-        announce(player, next, host);
+        announce(player, next, host, messageKey);
         UndyingOne.debug("{}: {} -> {}", player.getName().getString(), previous, next);
     }
 
@@ -79,7 +125,7 @@ public final class FormManager {
         UndyingNetwork.syncToAll(player);
         if (!endConquered && data.form() == Form.GHOST) {
             MinecraftForge.EVENT_BUS.post(new FormChangedEvent(player, data.formBeforeDeath(), Form.GHOST));
-            announce(player, Form.GHOST, null);
+            announce(player, Form.GHOST, null, "form.ghost");
         }
     }
 
@@ -92,7 +138,7 @@ public final class FormManager {
         if (form == Form.GHOST) {
             GhostAbilities.tick(player, data);
         } else if (form.hasUndeadBody()) {
-            UndeadAbilities.tick(player, form);
+            UndeadAbilities.tick(player, form, data.possessed());
         }
         // Other mods can change modifiers at any time; re-assert the form's values once a second.
         if (form.isUndead() && player.level().getGameTime() % 20L == 0L) {
@@ -101,7 +147,7 @@ public final class FormManager {
         }
     }
 
-    private static void announce(ServerPlayer player, Form form, @Nullable Entity host) {
+    private static void announce(ServerPlayer player, Form form, @Nullable Entity host, String messageKey) {
         ChatFormatting color;
         SoundEvent sound;
         ParticleOptions particle;
@@ -127,7 +173,7 @@ public final class FormManager {
                 particle = ParticleTypes.TOTEM_OF_UNDYING;
             }
         }
-        player.displayClientMessage(Component.translatable("message.the_undying_one.form." + form.name().toLowerCase())
+        player.displayClientMessage(Component.translatable("message.the_undying_one." + messageKey)
                 .withStyle(color, ChatFormatting.ITALIC), true);
         ServerLevel level = player.serverLevel();
         level.sendParticles(particle, player.getX(), player.getY() + 1.0, player.getZ(), 30, 0.35, 0.7, 0.35, 0.03);

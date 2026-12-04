@@ -3,20 +3,29 @@ package dev.cyb3rl00m.undying.undead;
 import dev.cyb3rl00m.undying.UndyingConfig;
 import dev.cyb3rl00m.undying.api.Form;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Zombie and Skeleton weaknesses. Undead potion rules (Instant Health harms, Instant Damage heals,
  * no Poison or Regeneration) come from reporting MobType.UNDEAD, see LivingEntityMixin.
  */
 public final class UndeadAbilities {
+    private static final ResourceLocation HUSK = EntityType.getKey(EntityType.HUSK);
+
     private UndeadAbilities() {
     }
 
-    public static void tick(ServerPlayer player, Form form) {
+    public static void tick(ServerPlayer player, Form form, @Nullable ResourceLocation possessed) {
+        // Husks, like the real thing, do not burn.
+        if (HUSK.equals(possessed)) {
+            return;
+        }
         boolean burns = form == Form.ZOMBIE
                 ? UndyingConfig.get(UndyingConfig.COMMON.zombieSunlightBurn, true)
                 : UndyingConfig.get(UndyingConfig.COMMON.skeletonSunlightBurn, true);

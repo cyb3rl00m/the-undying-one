@@ -45,6 +45,8 @@ public final class DataEvents {
                     fresh.setFormBeforeDeath(old.form());
                     fresh.setCursed(true);
                     fresh.setForm(Form.GHOST);
+                    fresh.setPossessed(null);
+                    fresh.endProjection();
                 }
                 UndyingOne.debug("{} cloned (death={}): {} -> {}", event.getEntity().getName().getString(),
                         event.isWasDeath(), old.form(), fresh.form());

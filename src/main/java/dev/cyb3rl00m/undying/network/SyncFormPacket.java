@@ -13,14 +13,15 @@ import net.minecraftforge.network.NetworkEvent;
 import java.util.function.Supplier;
 
 /** Server -> client only. The client never sends its own form. */
-public record SyncFormPacket(int entityId, Form form, boolean phasing, boolean rpgSuspended) {
+public record SyncFormPacket(int entityId, Form form, boolean phasing, boolean rpgSuspended, String possessed) {
 
     public static SyncFormPacket of(Player player) {
         UndyingData data = UndyingData.get(player).orElse(null);
         Form form = data == null ? Form.NORMAL : data.form();
         boolean phasing = data != null && data.isPhasing();
+        String possessed = data == null || data.possessed() == null ? "" : data.possessed().toString();
         return new SyncFormPacket(player.getId(), form, phasing,
-                player.getPersistentData().getBoolean(UndyingApi.RPG_SUSPENDED_KEY));
+                player.getPersistentData().getBoolean(UndyingApi.RPG_SUSPENDED_KEY), possessed);
     }
 
     public void encode(FriendlyByteBuf buf) {
@@ -28,10 +29,11 @@ public record SyncFormPacket(int entityId, Form form, boolean phasing, boolean r
         buf.writeEnum(form);
         buf.writeBoolean(phasing);
         buf.writeBoolean(rpgSuspended);
+        buf.writeUtf(possessed);
     }
 
     public static SyncFormPacket decode(FriendlyByteBuf buf) {
-        return new SyncFormPacket(buf.readVarInt(), buf.readEnum(Form.class), buf.readBoolean(), buf.readBoolean());
+        return new SyncFormPacket(buf.readVarInt(), buf.readEnum(Form.class), buf.readBoolean(), buf.readBoolean(), buf.readUtf());
     }
 
     public void handle(Supplier<NetworkEvent.Context> ctx) {

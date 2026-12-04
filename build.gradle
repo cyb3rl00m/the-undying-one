@@ -25,6 +25,9 @@ minecraft {
             workingDirectory project.file('run')
             property 'forge.logging.markers', 'REGISTRIES'
             property 'forge.logging.console.level', 'debug'
+            // Needed by Curios' mixins in the dev environment.
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', "${buildDir}/createSrgToMcp/output.srg"
             mods {
                 "${mod_id}" {
                     source sourceSets.main
@@ -50,11 +53,15 @@ mixin {
 }
 
 repositories {
+    maven { name = 'Curios'; url = 'https://maven.theillusivec4.top/' }
 }
 
 dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
     annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+    // Curios (necklace slot) is optional at runtime: only CuriosCompat touches its API.
+    compileOnly fg.deobf("top.theillusivec4.curios:curios-forge:${curios_version}:api")
+    runtimeOnly fg.deobf("top.theillusivec4.curios:curios-forge:${curios_version}")
     // Ice and Fire and RPGStats are optional and never referenced at compile time.
     // To test them in `runClient`, drop their jars (plus Citadel for Ice and Fire) into run/mods.
 }

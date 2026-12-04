@@ -1,6 +1,7 @@
 package dev.cyb3rl00m.undying;
 
 import com.mojang.logging.LogUtils;
+import dev.cyb3rl00m.undying.astral.ModEntities;
 import dev.cyb3rl00m.undying.item.AppleRecipeCondition;
 import dev.cyb3rl00m.undying.item.ModItems;
 import dev.cyb3rl00m.undying.network.UndyingNetwork;
@@ -21,6 +22,7 @@ public final class UndyingOne {
     public UndyingOne() {
         IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
         ModItems.ITEMS.register(modBus);
+        ModEntities.ENTITY_TYPES.register(modBus);
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, UndyingConfig.COMMON_SPEC);
         ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, UndyingConfig.CLIENT_SPEC);
         CraftingHelper.register(AppleRecipeCondition.Serializer.INSTANCE);

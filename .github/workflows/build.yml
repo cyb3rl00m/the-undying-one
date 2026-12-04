@@ -84,3 +84,30 @@ jobs:
           gh release delete latest --yes --cleanup-tag || true
           gh release create latest dist/TheUndyingOne-1.0.0-forge-1.20.1.jar \
             --title "The Undying One (latest build)" --notes "Built from ${GITHUB_SHA}" --prerelease --target "${GITHUB_SHA}"
+
+      - name: Smoke test with Ice and Fire + Citadel installed
+        run: |
+          get() {  # newest Forge 1.20.1 file of a Modrinth project
+            curl -fsSL "https://api.modrinth.com/v2/project/$1/version?loaders=%5B%22forge%22%5D&game_versions=%5B%221.20.1%22%5D" \
+              | jq -r '.[0].files[] | select(.primary) | .url' | head -1
+          }
+          rm -rf srv/world srv/crash-reports srv/logs srv/server.log srv/console
+          for p in ice-and-fire-dragons citadel; do
+            url=$(get $p); echo "$p -> $url"; [ -n "$url" ] && curl -fsSL -o "srv/mods/$p.jar" "$url"
+          done
+          ls -l srv/mods
+          cd srv
+          mkfifo console
+          (./run.sh nogui < console > server.log 2>&1; echo "exit=$?" >> server.log) &
+          exec 3>console
+          for i in $(seq 1 180); do
+            grep -q 'Done (' server.log && break
+            grep -q 'exit=' server.log && break
+            sleep 5
+          done
+          echo stop >&3
+          sleep 25
+          grep -E "Loading [0-9]+ mods|iceandfire|citadel|the_undying_one" server.log | head -20
+          grep -q 'Done (' server.log || { tail -80 server.log; exit 1; }
+          ! ls crash-reports/*.txt 2>/dev/null || { cat crash-reports/*.txt; exit 1; }
+          ! grep -E 'Mixin apply failed|InvalidInjectionException|MixinApplyError' server.log || exit 1

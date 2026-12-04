@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "conditions": [
+    {
+      "type": "the_undying_one:apple_recipe_enabled"
+    }
+  ],
+  "category": "misc",
+  "pattern": [
+    "GPG",
+    "PAP",
+    "GPG"
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "P": {
+      "item": "minecraft:porkchop"
+    },
+    "A": {
+      "item": "minecraft:apple"
+    }
+  },
+  "result": {
+    "item": "the_undying_one:refleshing_apple",
+    "count": 1
+  }
+}

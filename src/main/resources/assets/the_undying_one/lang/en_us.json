@@ -1,0 +1,11 @@
+{
+  "item.the_undying_one.refleshing_apple": "Refleshing Apple",
+  "item.the_undying_one.refleshing_apple.desc": "Gives a possessed body back its living flesh.",
+  "message.the_undying_one.form.ghost": "You have returned as a Ghost...",
+  "message.the_undying_one.form.zombie": "You have possessed a Zombie.",
+  "message.the_undying_one.form.skeleton": "You have possessed a Skeleton.",
+  "message.the_undying_one.form.normal": "Your flesh has been restored.",
+  "message.the_undying_one.apple_ghost": "A Ghost has no flesh to restore. Possess a body first.",
+  "message.the_undying_one.dawn": "Dawn is breaking. Leave the stone! (%s)",
+  "message.the_undying_one.dawn_rescued": "The daylight casts you out of the stone."
+}

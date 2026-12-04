@@ -1,0 +1,45 @@
+modLoader="javafml"
+loaderVersion="${loader_version_range}"
+license="${mod_license}"
+issueTrackerURL="https://github.com/cyb3rl00m"
+
+[[mods]]
+modId="${mod_id}"
+version="${mod_version}"
+displayName="${mod_name}"
+authors="${mod_authors}"
+credits="Ghost model geometry and animation adapted from Ice and Fire by Alexthe666 et al. (LGPL-3.0)."
+description='''
+A permanent curse. Die and you return as a Ghost. Possess a Zombie or a Skeleton.
+Eat a Refleshing Apple to wear your living body again - until the next death.
+'''
+
+[[dependencies.${mod_id}]]
+    modId="forge"
+    mandatory=true
+    versionRange="${forge_version_range}"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="${minecraft_version_range}"
+    ordering="NONE"
+    side="BOTH"
+
+# Optional: if present, the Ghost uses Ice and Fire's own ghost texture, loaded at runtime.
+[[dependencies.${mod_id}]]
+    modId="iceandfire"
+    mandatory=false
+    versionRange="*"
+    ordering="AFTER"
+    side="BOTH"
+
+# Optional: RPGStats is suspended while undead (see docs/RPGSTATS_INTEGRATION.md).
+[[dependencies.${mod_id}]]
+    modId="rpgstats"
+    mandatory=false
+    versionRange="*"
+    ordering="NONE"
+    side="BOTH"

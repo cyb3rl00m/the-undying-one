@@ -23,7 +23,7 @@ jobs:
 
       - name: Check jar contents
         run: |
-          jar=dist/TheUndyingOne-1.0.0-forge-1.20.1.jar
+          jar=$(ls dist/TheUndyingOne-*-forge-1.20.1.jar)
           ls -l "$jar"
           unzip -l "$jar" | tee jar-contents.txt
           for f in META-INF/mods.toml the_undying_one.mixins.json the_undying_one.refmap.json pack.mcmeta \
@@ -52,7 +52,7 @@ jobs:
           java -jar installer.jar --installServer > install.log 2>&1 || { tail -50 install.log; exit 1; }
           echo eula=true > eula.txt
           printf 'online-mode=false\nlevel-type=minecraft\\:flat\nspawn-protection=0\n' > server.properties
-          mkdir -p mods && cp ../dist/TheUndyingOne-1.0.0-forge-1.20.1.jar mods/
+          mkdir -p mods && cp ../dist/TheUndyingOne-*-forge-1.20.1.jar mods/
           mkfifo console
           (./run.sh nogui < console > server.log 2>&1; echo "exit=$?" >> server.log) &
           exec 3>console
@@ -86,8 +86,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest dist/TheUndyingOne-1.0.0-forge-1.20.1.jar \
-            --title "The Undying One (latest build)" --notes "Built from ${GITHUB_SHA}" --prerelease --target "${GITHUB_SHA}"
+          gh release create latest dist/TheUndyingOne-*-forge-1.20.1.jar \
+            --title "The Undying One $(grep ^mod_version= gradle.properties | cut -d= -f2) (latest build)" --notes "Built from ${GITHUB_SHA}" --prerelease --target "${GITHUB_SHA}"
 
       - name: Smoke test with Ice and Fire + Citadel + Curios installed
         run: |

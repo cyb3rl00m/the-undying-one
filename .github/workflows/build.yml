@@ -37,7 +37,11 @@ jobs:
 
       - name: Game tests (curse logic on a real server world)
         run: |
-          ./gradlew runGameTestServer --no-daemon 2>&1 | tee gametest.log || true
+          # Retry only infrastructure failures (e.g. a Mojang asset download hiccup), never test failures.
+          for attempt in 1 2 3; do
+            ./gradlew runGameTestServer --no-daemon 2>&1 | tee gametest.log || true
+            grep -q "GAME TESTS COMPLETE" gametest.log && break
+          done
           grep -E "required tests (passed|failed)|   - |GameTestAssertException|game test|FAILED|failed" gametest.log | grep -v "Download" | tail -60
           grep -q "required tests passed" gametest.log
 

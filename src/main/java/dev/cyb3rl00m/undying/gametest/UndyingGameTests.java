@@ -1,6 +1,7 @@
 package dev.cyb3rl00m.undying.gametest;
 
 import com.mojang.authlib.GameProfile;
+import io.netty.channel.embedded.EmbeddedChannel;
 import dev.cyb3rl00m.undying.UndyingOne;
 import dev.cyb3rl00m.undying.api.Form;
 import dev.cyb3rl00m.undying.api.UndyingApi;
@@ -67,7 +68,10 @@ public final class UndyingGameTests {
                 return false;
             }
         };
-        level.getServer().getPlayerList().placeNewPlayer(new Connection(PacketFlow.SERVERBOUND), player);
+        // Forge's login code needs a live netty channel; an in-memory one swallows the outgoing packets.
+        Connection connection = new Connection(PacketFlow.SERVERBOUND);
+        new EmbeddedChannel(connection);
+        level.getServer().getPlayerList().placeNewPlayer(connection, player);
         player.setGameMode(GameType.SURVIVAL);
         BlockPos pos = helper.absolutePos(new BlockPos(2, 1, 2));
         player.teleportTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
